@@ -4,13 +4,14 @@
 #   ./scripts/bench.sh social
 #   ./scripts/bench.sh social -duration 30s -concurrency 8
 #   ./scripts/bench.sh boutique
+#   ./scripts/bench.sh movie
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$SCRIPT_DIR/lib.sh"
 
-[[ $# -ge 1 ]] || die "usage: $0 <social|boutique> [load flags]"
+[[ $# -ge 1 ]] || die "usage: $0 <social|boutique|movie> [load flags]"
 APP="$1"
 shift
 
@@ -74,7 +75,42 @@ case "$APP" in
         "$@"
     )
     ;;
+  movie)
+    frontend="$(service_addr movie frontend)"
+    page="$(service_addr movie page)"
+    movie_info="$(service_addr movie movie_info)"
+    movie_id="$(service_addr movie movie_id)"
+    plot="$(service_addr movie plot)"
+    cast_info="$(service_addr movie cast_info)"
+    user="$(service_addr movie user)"
+
+    wait_http "http://${frontend}/heartbeat" 5 \
+      || die "movie is not running; deploy it first with ./scripts/deploy.sh movie"
+
+    step "reset state"
+    flush_app_state movie
+    info "    state flushed"
+
+    step "populate movie"
+    python3 "$ROOT/bench/movie/populate.py" \
+      --movie-info "$movie_info" \
+      --movie-id "$movie_id" \
+      --plot "$plot" \
+      --cast-info "$cast_info" \
+      --user "$user" \
+      --analysis-file "$ROOT/bench/movie/data/analysis.txt"
+
+    step "load movie"
+    (
+      cd "$ROOT"
+      go run ./bench/movie/load \
+        -analysis-file "$ROOT/bench/movie/data/analysis.txt" \
+        -frontend "$frontend" \
+        -page "$page" \
+        "$@"
+    )
+    ;;
   *)
-    die "benchmark is only wired for social and boutique right now"
+    die "benchmark is only wired for social, boutique, and movie right now"
     ;;
 esac

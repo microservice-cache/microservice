@@ -128,10 +128,10 @@ def normalize_base(addr):
 
 
 def post_json(url, payload):
-    resp = requests.post(url, json=payload, timeout=30)
-    if resp.status_code != 200:
-        raise RuntimeError(f"{url} returned {resp.status_code}: {resp.text}")
-    return resp
+    with requests.post(url, json=payload, timeout=30) as resp:
+        if resp.status_code != 200:
+            raise RuntimeError(f"{url} returned {resp.status_code}: {resp.text}")
+        return resp.json() if resp.content else None
 
 
 def parse_args():

@@ -60,7 +60,7 @@ apps:
     review_storage:
       state: true
     unique_id:
-      state: true
+      state: false
     user:
       state: true
     user_reviews:

@@ -108,10 +108,10 @@ def write_analysis(graph, path, post_size, posts_per_user):
 
 
 def post_json(url, payload):
-    resp = requests.post(url, json=payload, timeout=60)
-    if resp.status_code != 200:
-        raise RuntimeError(f"{url} returned {resp.status_code}: {resp.text}")
-    return resp
+    with requests.post(url, json=payload, timeout=60) as resp:
+        if resp.status_code != 200:
+            raise RuntimeError(f"{url} returned {resp.status_code}: {resp.text}")
+        return resp.json() if resp.content else None
 
 
 def progress(label, done, total):

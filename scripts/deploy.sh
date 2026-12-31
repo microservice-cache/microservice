@@ -49,6 +49,8 @@ while IFS='|' read -r app service has_state; do
     --memory="$MEMORY_LIMIT" \
     -p "${CONTAINER_PORT}" \
     -e "PORT=${CONTAINER_PORT}" \
+    -e "GOMAXPROCS=${CPU_LIMIT}" \
+    -e "GOMEMLIMIT=96MiB" \
     "$STATE_IMAGE" >/dev/null
   state_port="$(published_port "$name")"
   write_port "$APP" "${service}.state" "$state_port"
@@ -90,6 +92,8 @@ while IFS='|' read -r app service has_state; do
     --memory="$MEMORY_LIMIT" \
     -p "${CONTAINER_PORT}" \
     -e "PORT=${CONTAINER_PORT}" \
+    -e "GOMAXPROCS=${CPU_LIMIT}" \
+    -e "GOMEMLIMIT=96MiB" \
     -e "APP_NAME=${service}" \
     "${state_args[@]}" \
     "${SVC_ARGS[@]}" \
