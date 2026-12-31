@@ -17,7 +17,7 @@ for arg in "$@"; do
       cat <<'EOF'
 Usage: ./scripts/setup.sh [--build]
 
-Check local Docker, create the benchmark network, and pull Redis.
+Check local Docker and create the benchmark network.
 Pass --build to compile service images after setup.
 EOF
       exit 0
@@ -37,12 +37,9 @@ docker_cmd info >/dev/null || die "docker is not available"
 info "creating network $NETWORK_NAME"
 ensure_network
 
-info "pulling $REDIS_IMAGE"
-docker_cmd pull "$REDIS_IMAGE" >/dev/null
-
 info "setup complete"
 info "  network: $NETWORK_NAME"
-info "  redis image: $REDIS_IMAGE"
+info "  state image: $STATE_IMAGE"
 info "next:"
 info "  ./scripts/build_images.sh"
 info "  ./scripts/deploy.sh social"

@@ -38,7 +38,7 @@ elif [[ $# -eq 1 && "$1" == "--all" ]]; then
   while read -r app; do
     clean_app "$app"
   done < <(all_apps)
-  remove_container "$REDIS_CONTAINER"
+  remove_container "$STATE_CONTAINER"
 elif [[ $# -eq 1 ]]; then
   clean_app "$1"
 else

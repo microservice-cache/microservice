@@ -2,6 +2,7 @@
 # Build service images locally. Does not push to a registry.
 # Usage:
 #   ./scripts/build_images.sh
+#   ./scripts/build_images.sh state
 #   ./scripts/build_images.sh social
 #   ./scripts/build_images.sh social home_timeline
 set -euo pipefail
@@ -15,21 +16,28 @@ docker_cmd info >/dev/null || die "docker is not available"
 
 [[ -f "$DOCKERFILE" ]] || die "missing $DOCKERFILE (add the shared image build later)"
 
-build_one() {
-  local app="$1"
-  local service="$2"
-  local image
-  local service_path="apps/${app}/${service}"
+build_path() {
+  local service_path="$1"
+  local image="$2"
 
   [[ -d "$ROOT/$service_path" ]] || die "missing service directory: $service_path"
 
-  image="$(image_name "$app" "$service")"
   info "building $image"
   docker_cmd build \
     -f "$DOCKERFILE" \
     --build-arg "SERVICE_PATH=${service_path}" \
     -t "$image" \
     "$ROOT"
+}
+
+build_state() {
+  build_path "$STATE_PATH" "$STATE_IMAGE"
+}
+
+build_one() {
+  local app="$1"
+  local service="$2"
+  build_path "apps/${app}/${service}" "$(image_name "$app" "$service")"
 }
 
 build_app() {
@@ -41,10 +49,14 @@ build_app() {
 }
 
 if [[ $# -eq 0 ]]; then
+  build_state
   while read -r app; do
     build_app "$app"
   done < <(all_apps)
+elif [[ $# -eq 1 && "$1" == "state" ]]; then
+  build_state
 elif [[ $# -eq 1 ]]; then
+  build_state
   build_app "$1"
 elif [[ $# -eq 2 ]]; then
   app_services "$1" | awk -F'|' -v svc="$2" '$2 == svc { found=1 } END { exit found ? 0 : 1 }' \
