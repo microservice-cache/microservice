@@ -36,8 +36,14 @@ type batchGetRequest struct {
 	Keys []string `json:"keys"`
 }
 
+type batchGetItem struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+	Found bool   `json:"found"`
+}
+
 type batchGetResponse struct {
-	Items []item `json:"items"`
+	Items []batchGetItem `json:"items"`
 }
 
 type batchDeleteRequest struct {
@@ -123,7 +129,7 @@ func (s *store) batchGet(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	items := make([]item, 0, len(req.Keys))
+	items := make([]batchGetItem, 0, len(req.Keys))
 	s.mu.RLock()
 	for _, key := range req.Keys {
 		if key == "" {
@@ -132,12 +138,7 @@ func (s *store) batchGet(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		value, ok := s.items[key]
-		if !ok {
-			s.mu.RUnlock()
-			http.Error(w, "not found", http.StatusNotFound)
-			return
-		}
-		items = append(items, item{Key: key, Value: value})
+		items = append(items, batchGetItem{Key: key, Value: value, Found: ok})
 	}
 	s.mu.RUnlock()
 	writeJSON(w, http.StatusOK, batchGetResponse{Items: items})

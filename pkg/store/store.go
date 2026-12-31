@@ -39,8 +39,14 @@ type batchGetRequest struct {
 	Keys []string `json:"keys"`
 }
 
+type batchGetItem struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+	Found bool   `json:"found"`
+}
+
 type batchGetResponse struct {
-	Items []item `json:"items"`
+	Items []batchGetItem `json:"items"`
 }
 
 var (
@@ -89,20 +95,16 @@ func Set(key string, value any) {
 	SetTo(Default(), key, value)
 }
 
-func GetBulk[T any](keys []string) ([]T, error) {
-	out := make([]T, 0, len(keys))
+func batchGet(keys []string) []batchGetItem {
 	if len(keys) == 0 {
-		return out, nil
+		return nil
 	}
 	c := Default()
 	prefixed := make([]string, len(keys))
 	for i, key := range keys {
 		prefixed[i] = c.key(key)
 	}
-	status, data := c.post("/batch/get", batchGetRequest{Keys: prefixed}, http.StatusOK, http.StatusNotFound)
-	if status == http.StatusNotFound {
-		return nil, fmt.Errorf("key not found")
-	}
+	_, data := c.post("/batch/get", batchGetRequest{Keys: prefixed}, http.StatusOK)
 	var resp batchGetResponse
 	if err := json.Unmarshal(data, &resp); err != nil {
 		panic(err)
@@ -110,7 +112,15 @@ func GetBulk[T any](keys []string) ([]T, error) {
 	if len(resp.Items) != len(keys) {
 		panic(fmt.Sprintf("batch get returned %d items for %d keys", len(resp.Items), len(keys)))
 	}
-	for _, it := range resp.Items {
+	return resp.Items
+}
+
+func GetBulk[T any](keys []string) ([]T, error) {
+	out := make([]T, 0, len(keys))
+	for _, it := range batchGet(keys) {
+		if !it.Found {
+			return nil, fmt.Errorf("key not found")
+		}
 		var value T
 		if err := json.Unmarshal([]byte(it.Value), &value); err != nil {
 			panic(err)
@@ -118,6 +128,22 @@ func GetBulk[T any](keys []string) ([]T, error) {
 		out = append(out, value)
 	}
 	return out, nil
+}
+
+func GetBulkDefault[T any](keys []string, def T) []T {
+	out := make([]T, 0, len(keys))
+	for _, it := range batchGet(keys) {
+		if !it.Found {
+			out = append(out, def)
+			continue
+		}
+		var value T
+		if err := json.Unmarshal([]byte(it.Value), &value); err != nil {
+			panic(err)
+		}
+		out = append(out, value)
+	}
+	return out
 }
 
 func SetBulk(kvs map[string]any) {

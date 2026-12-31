@@ -3,13 +3,14 @@
 # Usage:
 #   ./scripts/bench.sh social
 #   ./scripts/bench.sh social -duration 30s -concurrency 8
+#   ./scripts/bench.sh boutique
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$SCRIPT_DIR/lib.sh"
 
-[[ $# -ge 1 ]] || die "usage: $0 <social> [load flags]"
+[[ $# -ge 1 ]] || die "usage: $0 <social|boutique> [load flags]"
 APP="$1"
 shift
 
@@ -40,8 +41,7 @@ case "$APP" in
     step "load social"
     (
       cd "$ROOT"
-      go run ./bench/load \
-        -app social \
+      go run ./bench/social/load \
         -analysis-file "$ROOT/bench/social/socfb/socfb-analysis.txt" \
         -compose-post "$compose_post" \
         -home-timeline "$home_timeline" \
@@ -49,7 +49,32 @@ case "$APP" in
         "$@"
     )
     ;;
+  boutique)
+    frontend="$(service_addr boutique frontend)"
+    product_catalog="$(service_addr boutique product_catalog)"
+    currency="$(service_addr boutique currency)"
+
+    wait_http "http://${frontend}/heartbeat" 5 \
+      || die "boutique is not running; deploy it first with ./scripts/deploy.sh boutique"
+
+    step "reset state"
+    flush_app_state boutique
+    info "    state flushed"
+
+    step "populate boutique"
+    python3 "$ROOT/bench/boutique/populate.py" \
+      --product-catalog "$product_catalog" \
+      --currency "$currency"
+
+    step "load boutique"
+    (
+      cd "$ROOT"
+      go run ./bench/boutique/load \
+        -frontend "$frontend" \
+        "$@"
+    )
+    ;;
   *)
-    die "benchmark is only wired for social right now"
+    die "benchmark is only wired for social and boutique right now"
     ;;
 esac
