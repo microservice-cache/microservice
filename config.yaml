@@ -1,5 +1,6 @@
 # Local benchmark deployment.
-# Containers listen on container_port; host_port is published on this machine.
+# Containers listen on container_port.
+# Host ports are assigned by Docker at deploy time and written to .run/.
 
 host: 127.0.0.1
 container_port: 80
@@ -7,44 +8,79 @@ network: microservice
 image_prefix: microservice
 image_tag: dev
 
+resources:
+  cpus: 1
+  memory: 128m
+
 state:
-  host_port: 3000
   path: state
 
 apps:
   social:
-    post_storage: 3100
-    home_timeline: 3101
-    user_timeline: 3102
-    social_graph: 3103
-    compose_post: 3104
+    post_storage:
+      state: true
+    home_timeline:
+      state: true
+    user_timeline:
+      state: true
+    social_graph:
+      state: true
+    compose_post:
+      state: false
   hotel:
-    frontend: 3200
-    profile: 3201
-    rate: 3202
-    reservation: 3203
-    search: 3204
-    user: 3205
+    frontend:
+      state: false
+    profile:
+      state: true
+    rate:
+      state: true
+    reservation:
+      state: true
+    search:
+      state: true
+    user:
+      state: true
   movie:
-    cast_info: 3300
-    compose_review: 3301
-    frontend: 3302
-    movie_id: 3303
-    movie_info: 3304
-    movie_reviews: 3305
-    page: 3306
-    plot: 3307
-    review_storage: 3308
-    unique_id: 3309
-    user: 3310
-    user_reviews: 3311
+    cast_info:
+      state: true
+    compose_review:
+      state: false
+    frontend:
+      state: false
+    movie_id:
+      state: true
+    movie_info:
+      state: true
+    movie_reviews:
+      state: true
+    page:
+      state: false
+    plot:
+      state: true
+    review_storage:
+      state: true
+    unique_id:
+      state: true
+    user:
+      state: true
+    user_reviews:
+      state: true
   boutique:
-    cart: 3400
-    checkout: 3401
-    currency: 3402
-    email: 3403
-    frontend: 3404
-    payment: 3405
-    product_catalog: 3406
-    recommendations: 3407
-    shipping: 3408
+    cart:
+      state: true
+    checkout:
+      state: false
+    currency:
+      state: true
+    email:
+      state: false
+    frontend:
+      state: false
+    payment:
+      state: false
+    product_catalog:
+      state: true
+    recommendations:
+      state: false
+    shipping:
+      state: false

@@ -2,7 +2,7 @@
 # Reset state, populate, and run the Go load generator for one application.
 # Usage:
 #   ./scripts/bench.sh social
-#   ./scripts/bench.sh social -duration 30s -concurrency 32
+#   ./scripts/bench.sh social -duration 30s -concurrency 8
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,7 +28,7 @@ case "$APP" in
       || die "social is not running; deploy it first with ./scripts/deploy.sh social"
 
     step "reset state"
-    flush_state
+    flush_app_state social
     info "    state flushed"
 
     step "populate social"

@@ -54,8 +54,7 @@ func Default() *Client {
 		if base == "" {
 			base = "http://127.0.0.1:80"
 		}
-		prefix := os.Getenv("APP_NAME")
-		defaultClient = New(base, prefix)
+		defaultClient = New(base, "")
 	})
 	return defaultClient
 }

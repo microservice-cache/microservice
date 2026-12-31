@@ -30,10 +30,21 @@ def load_config():
 
 
 def default_addr(service):
+    here = os.path.dirname(os.path.abspath(__file__))
+    ports_file = os.path.normpath(os.path.join(here, "..", "..", ".run", "social.ports"))
     cfg = load_config()
     host = cfg.get("host", "127.0.0.1")
-    port = cfg["apps"]["social"][service]
-    return f"{host}:{port}"
+    if not os.path.exists(ports_file):
+        raise SystemExit(f"missing {ports_file}; deploy social first")
+    ports = {}
+    with open(ports_file) as f:
+        for line in f:
+            key, _, value = line.strip().partition("=")
+            if key:
+                ports[key] = value
+    if service not in ports:
+        raise SystemExit(f"missing port for {service} in {ports_file}")
+    return f"{host}:{ports[service]}"
 
 
 def normalize_base(addr):

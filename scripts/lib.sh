@@ -7,6 +7,7 @@ SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPTS_DIR/.." && pwd)"
 CONFIG_FILE="${CONFIG_FILE:-$ROOT/config.yaml}"
 DOCKERFILE="${DOCKERFILE:-$ROOT/docker/Dockerfile}"
+RUN_DIR="${RUN_DIR:-$ROOT/.run}"
 
 die() {
   printf 'error: %s\n' "$*" >&2
@@ -55,19 +56,75 @@ load_config() {
   NETWORK_NAME="$(cfg_get network)"
   IMAGE_PREFIX="$(cfg_get image_prefix)"
   IMAGE_TAG="$(cfg_get image_tag)"
-  STATE_HOST_PORT="$(cfg_get state host_port)"
   STATE_PATH="$(cfg_get state path)"
-  STATE_CONTAINER="${STATE_CONTAINER:-ms-state}"
   STATE_IMAGE="${STATE_IMAGE:-${IMAGE_PREFIX}/state:${IMAGE_TAG}}"
+  CPU_LIMIT="$(cfg_get resources cpus)"
+  MEMORY_LIMIT="$(cfg_get resources memory)"
 }
 
 load_config
 
-flush_state() {
-  wait_http "http://${HOST}:${STATE_HOST_PORT}/health" 10 \
-    || die "state service is not running"
-  curl -fsS -X POST "http://${HOST}:${STATE_HOST_PORT}/flush" >/dev/null \
-    || die "failed to flush state"
+ports_file() {
+  local app="$1"
+  printf '%s/%s.ports\n' "$RUN_DIR" "$app"
+}
+
+published_port() {
+  local container="$1"
+  local mapped
+  mapped="$(docker_cmd port "$container" "${CONTAINER_PORT}/tcp" | head -n 1)"
+  [[ -n "$mapped" ]] || die "no published port for $container"
+  printf '%s\n' "${mapped##*:}"
+}
+
+write_port() {
+  local app="$1"
+  local key="$2"
+  local port="$3"
+  mkdir -p "$RUN_DIR"
+  printf '%s=%s\n' "$key" "$port" >>"$(ports_file "$app")"
+}
+
+runtime_port() {
+  local app="$1"
+  local key="$2"
+  local file
+  file="$(ports_file "$app")"
+  [[ -f "$file" ]] || die "missing $file; deploy $app first"
+  local port
+  port="$(awk -F= -v key="$key" '$1 == key { print $2; exit }' "$file")"
+  [[ -n "$port" ]] || die "missing port for $key in $file"
+  printf '%s\n' "$port"
+}
+
+service_addr() {
+  local app="$1"
+  local service="$2"
+  printf '%s:%s\n' "$HOST" "$(runtime_port "$app" "$service")"
+}
+
+state_container_name() {
+  local app="$1"
+  local service="$2"
+  printf 'ms-state-%s-%s\n' "$app" "${service//_/-}"
+}
+
+state_dns() {
+  local service="$1"
+  printf 'state-%s\n' "$(service_dns "$service")"
+}
+
+flush_app_state() {
+  local app="$1"
+  local service has_state state_port
+  while IFS='|' read -r _ service has_state; do
+    [[ "$has_state" == "true" ]] || continue
+    state_port="$(runtime_port "$app" "${service}.state")"
+    wait_http "http://${HOST}:${state_port}/health" 10 \
+      || die "state for $service is not running"
+    curl -fsS -X POST "http://${HOST}:${state_port}/flush" >/dev/null \
+      || die "failed to flush state for $service"
+  done < <(app_services "$app")
 }
 
 image_name() {
@@ -88,18 +145,6 @@ service_dns() {
   printf '%s\n' "${service//_/}"
 }
 
-service_host_port() {
-  local app="$1"
-  local service="$2"
-  cfg_get apps "$app" "$service"
-}
-
-service_addr() {
-  local app="$1"
-  local service="$2"
-  printf '%s:%s\n' "$HOST" "$(service_host_port "$app" "$service")"
-}
-
 ensure_network() {
   if ! docker_cmd network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
     info "creating docker network: $NETWORK_NAME"
@@ -107,7 +152,7 @@ ensure_network() {
   fi
 }
 
-# app|service|host_port from config.yaml
+# app|service|has_state from config.yaml
 app_services() {
   local app="$1"
   python3 - "$CONFIG_FILE" "$app" <<'PY'
@@ -117,8 +162,11 @@ app = sys.argv[2]
 services = (cfg.get("apps") or {}).get(app)
 if not services:
     sys.exit(f"unknown app: {app}")
-for service, port in services.items():
-    print(f"{app}|{service}|{port}")
+for service, spec in services.items():
+    has_state = False
+    if isinstance(spec, dict):
+        has_state = bool(spec.get("state"))
+    print(f"{app}|{service}|{str(has_state).lower()}")
 PY
 }
 

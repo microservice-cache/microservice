@@ -23,22 +23,21 @@ remove_container() {
 
 clean_app() {
   local app="$1"
-  local service name
-  while IFS='|' read -r _ service _; do
-    name="$(container_name "$app" "$service")"
-    remove_container "$name"
+  local service has_state
+  while IFS='|' read -r _ service has_state; do
+    remove_container "$(container_name "$app" "$service")"
+    if [[ "$has_state" == "true" ]]; then
+      remove_container "$(state_container_name "$app" "$service")"
+    fi
   done < <(app_services "$app")
+  rm -f "$(ports_file "$app")"
 }
 
-if [[ $# -eq 0 ]]; then
+if [[ $# -eq 0 || ( $# -eq 1 && "$1" == "--all" ) ]]; then
   while read -r app; do
     clean_app "$app"
   done < <(all_apps)
-elif [[ $# -eq 1 && "$1" == "--all" ]]; then
-  while read -r app; do
-    clean_app "$app"
-  done < <(all_apps)
-  remove_container "$STATE_CONTAINER"
+  remove_container ms-state
 elif [[ $# -eq 1 ]]; then
   clean_app "$1"
 else
