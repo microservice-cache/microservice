@@ -10,7 +10,7 @@ image_tag: dev
 
 resources:
   cpus: 1
-  memory: 128m
+  memory: 256m
 
 state:
   path: state

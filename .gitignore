@@ -55,6 +55,7 @@ dkms.conf
 *.dwo
 socfb-analysis.txt
 bench/movie/data/analysis.txt
+bench/hotel/data/analysis.txt
 __pycache__/
 *.pyc
 .run/

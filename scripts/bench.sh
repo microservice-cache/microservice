@@ -5,13 +5,14 @@
 #   ./scripts/bench.sh social -duration 30s -concurrency 8
 #   ./scripts/bench.sh boutique
 #   ./scripts/bench.sh movie
+#   ./scripts/bench.sh hotel
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$SCRIPT_DIR/lib.sh"
 
-[[ $# -ge 1 ]] || die "usage: $0 <social|boutique|movie> [load flags]"
+[[ $# -ge 1 ]] || die "usage: $0 <social|boutique|movie|hotel> [load flags]"
 APP="$1"
 shift
 
@@ -110,7 +111,33 @@ case "$APP" in
         "$@"
     )
     ;;
+  hotel)
+    frontend="$(service_addr hotel frontend)"
+    user="$(service_addr hotel user)"
+
+    wait_http "http://${frontend}/heartbeat" 5 \
+      || die "hotel is not running; deploy it first with ./scripts/deploy.sh hotel"
+
+    step "reset state"
+    flush_app_state hotel
+    info "    state flushed"
+
+    step "populate hotel"
+    python3 "$ROOT/bench/hotel/populate.py" \
+      --frontend "$frontend" \
+      --user "$user" \
+      --analysis-file "$ROOT/bench/hotel/data/analysis.txt"
+
+    step "load hotel"
+    (
+      cd "$ROOT"
+      go run ./bench/hotel/load \
+        -analysis-file "$ROOT/bench/hotel/data/analysis.txt" \
+        -frontend "$frontend" \
+        "$@"
+    )
+    ;;
   *)
-    die "benchmark is only wired for social, boutique, and movie right now"
+    die "benchmark is only wired for social, boutique, movie, and hotel right now"
     ;;
 esac
