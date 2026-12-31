@@ -1,0 +1,50 @@
+# Local benchmark deployment.
+# Containers listen on container_port; host_port is published on this machine.
+
+host: 127.0.0.1
+container_port: 80
+network: microservice
+image_prefix: microservice
+image_tag: dev
+
+state:
+  host_port: 3000
+  path: state
+
+apps:
+  social:
+    post_storage: 3100
+    home_timeline: 3101
+    user_timeline: 3102
+    social_graph: 3103
+    compose_post: 3104
+  hotel:
+    frontend: 3200
+    profile: 3201
+    rate: 3202
+    reservation: 3203
+    search: 3204
+    user: 3205
+  movie:
+    cast_info: 3300
+    compose_review: 3301
+    frontend: 3302
+    movie_id: 3303
+    movie_info: 3304
+    movie_reviews: 3305
+    page: 3306
+    plot: 3307
+    review_storage: 3308
+    unique_id: 3309
+    user: 3310
+    user_reviews: 3311
+  boutique:
+    cart: 3400
+    checkout: 3401
+    currency: 3402
+    email: 3403
+    frontend: 3404
+    payment: 3405
+    product_catalog: 3406
+    recommendations: 3407
+    shipping: 3408

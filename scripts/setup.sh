@@ -30,6 +30,8 @@ done
 
 need_cmd curl
 need_cmd docker
+need_cmd python3
+python3 -c 'import yaml' >/dev/null 2>&1 || die "python3 pyyaml is required to read config.yaml"
 
 info "checking docker"
 docker_cmd info >/dev/null || die "docker is not available"

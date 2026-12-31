@@ -24,7 +24,7 @@ if docker_cmd ps -a --format '{{.Names}}' | grep -qx "$STATE_CONTAINER"; then
   docker_cmd rm -f "$STATE_CONTAINER" >/dev/null
 fi
 
-info "starting state: $STATE_CONTAINER  127.0.0.1:${STATE_HOST_PORT} -> ${CONTAINER_PORT}"
+info "starting state: $STATE_CONTAINER  ${HOST}:${STATE_HOST_PORT} -> ${CONTAINER_PORT}"
 docker_cmd run -d \
   --name "$STATE_CONTAINER" \
   --network "$NETWORK_NAME" \
@@ -33,13 +33,17 @@ docker_cmd run -d \
   -e "PORT=${CONTAINER_PORT}" \
   "$STATE_IMAGE" >/dev/null
 
-wait_http "http://127.0.0.1:${STATE_HOST_PORT}/health" \
+wait_http "http://${HOST}:${STATE_HOST_PORT}/health" \
   || die "state service did not become ready"
-curl -fsS -X POST "http://127.0.0.1:${STATE_HOST_PORT}/flush" >/dev/null \
+curl -fsS -X POST "http://${HOST}:${STATE_HOST_PORT}/flush" >/dev/null \
   || die "failed to flush state"
 
-# Collect SVC_* flags once.
+# Collect SVC_* assignments once.
 mapfile -t SVC_ENV < <(service_env_flags "$APP")
+SVC_ARGS=()
+for assignment in "${SVC_ENV[@]}"; do
+  SVC_ARGS+=(-e "$assignment")
+done
 
 info "deploying $APP"
 while IFS='|' read -r app service host_port; do
@@ -54,7 +58,7 @@ while IFS='|' read -r app service host_port; do
     docker_cmd rm -f "$name" >/dev/null
   fi
 
-  info "  $name  127.0.0.1:${host_port} -> ${CONTAINER_PORT}"
+  info "  $name  ${HOST}:${host_port} -> ${CONTAINER_PORT}"
   docker_cmd run -d \
     --name "$name" \
     --network "$NETWORK_NAME" \
@@ -63,19 +67,19 @@ while IFS='|' read -r app service host_port; do
     -e "PORT=${CONTAINER_PORT}" \
     -e "STATE_ADDR=http://state:${CONTAINER_PORT}" \
     -e "APP_NAME=${service}" \
-    "${SVC_ENV[@]}" \
+    "${SVC_ARGS[@]}" \
     "$image" >/dev/null
 done < <(app_services "$APP")
 
 info "waiting for heartbeats"
 while IFS='|' read -r _ service host_port; do
-  url="http://127.0.0.1:${host_port}/heartbeat"
+  url="http://${HOST}:${host_port}/heartbeat"
   wait_http "$url" || die "service $service did not become ready at $url"
 done < <(app_services "$APP")
 
 info "$APP is ready"
-info "  state=http://127.0.0.1:${STATE_HOST_PORT}"
+info "  state=http://${HOST}:${STATE_HOST_PORT}"
 info "client endpoints:"
 while IFS='|' read -r _ service host_port; do
-  info "  ${service}=http://127.0.0.1:${host_port}"
+  info "  ${service}=http://${HOST}:${host_port}"
 done < <(app_services "$APP")
