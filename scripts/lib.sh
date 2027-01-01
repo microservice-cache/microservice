@@ -60,6 +60,10 @@ load_config() {
   STATE_IMAGE="${STATE_IMAGE:-${IMAGE_PREFIX}/state:${IMAGE_TAG}}"
   CPU_LIMIT="$(cfg_get resources cpus)"
   MEMORY_LIMIT="$(cfg_get resources memory)"
+  SIDECAR_PATH="$(cfg_get sidecar path)"
+  SIDECAR_CPU_LIMIT="$(cfg_get sidecar resources cpus)"
+  SIDECAR_MEMORY_LIMIT="$(cfg_get sidecar resources memory)"
+  SIDECAR_IMAGE="${SIDECAR_IMAGE:-${IMAGE_PREFIX}/sidecar:${IMAGE_TAG}}"
 }
 
 load_config
@@ -139,10 +143,34 @@ container_name() {
   printf 'ms-%s-%s\n' "$app" "${service//_/-}"
 }
 
+sidecar_container_name() {
+  local app="$1"
+  local service="$2"
+  printf 'ms-sidecar-%s-%s\n' "$app" "${service//_/-}"
+}
+
 # Docker DNS name used by service-to-service calls.
 service_dns() {
   local service="$1"
   printf '%s\n' "${service//_/}"
+}
+
+app_dns() {
+  local service="$1"
+  printf '%s-app\n' "$(service_dns "$service")"
+}
+
+sidecar_enabled() {
+  local value
+  if [[ -n "${SIDECAR:-}" ]]; then
+    value="$SIDECAR"
+  else
+    value="$(cfg_get sidecar enabled)"
+  fi
+  case "$value" in
+    1|true|True|TRUE|yes|on) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 ensure_network() {

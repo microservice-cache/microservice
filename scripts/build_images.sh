@@ -3,6 +3,7 @@
 # Usage:
 #   ./scripts/build_images.sh
 #   ./scripts/build_images.sh state
+#   ./scripts/build_images.sh sidecar
 #   ./scripts/build_images.sh social
 #   ./scripts/build_images.sh social home_timeline
 set -euo pipefail
@@ -34,6 +35,10 @@ build_state() {
   build_path "$STATE_PATH" "$STATE_IMAGE"
 }
 
+build_sidecar() {
+  build_path "$SIDECAR_PATH" "$SIDECAR_IMAGE"
+}
+
 build_one() {
   local app="$1"
   local service="$2"
@@ -50,13 +55,17 @@ build_app() {
 
 if [[ $# -eq 0 ]]; then
   build_state
+  build_sidecar
   while read -r app; do
     build_app "$app"
   done < <(all_apps)
 elif [[ $# -eq 1 && "$1" == "state" ]]; then
   build_state
+elif [[ $# -eq 1 && "$1" == "sidecar" ]]; then
+  build_sidecar
 elif [[ $# -eq 1 ]]; then
   build_state
+  build_sidecar
   build_app "$1"
 elif [[ $# -eq 2 ]]; then
   app_services "$1" | awk -F'|' -v svc="$2" '$2 == svc { found=1 } END { exit found ? 0 : 1 }' \

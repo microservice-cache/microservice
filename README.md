@@ -20,13 +20,14 @@ Each service is a standalone Go HTTP process. Stateful services talk to a dedica
 
 ```text
 apps/<app>/<service>/main.go   service implementation
+sidecar/                       optional reverse-proxy sidecar
 state/                         in-memory HTTP key-value store
 pkg/rpc/                       JSON RPC helpers
 pkg/store/                     state client
 pkg/load/                      shared load-generator engine
 bench/<app>/                   populate scripts, datasets, and load generators
 scripts/                       setup, build, deploy, bench, clean
-config.yaml                    host, network, resource limits, and app services
+config.yaml                    host, network, resource limits, sidecar, and app services
 .run/<app>.ports               host ports assigned at deploy time
 ```
 
@@ -58,8 +59,30 @@ Build every image with `./scripts/build_images.sh`. Build one service with `./sc
 - Service-to-service calls use Docker DNS names without underscores, such as `http://poststorage:80`.
 - Default resource limits are 1 CPU and 256 MiB memory per container.
 - `deploy.sh` also sets `GOMAXPROCS=1` and `GOMEMLIMIT=192MiB`.
+- Sidecar mode is off by default. When enabled, each service gets a forwarding sidecar that owns the original DNS name.
 
 `config.yaml` is the source of truth for these settings.
+
+## Sidecar mode
+
+Sidecar mode is disabled in `config.yaml`. Enable it for one deploy with:
+
+```bash
+./scripts/build_images.sh sidecar
+SIDECAR=1 ./scripts/deploy.sh social
+./scripts/bench.sh social
+```
+
+Or set `sidecar.enabled: true` in `config.yaml`.
+
+When sidecar mode is on:
+
+- the service container is reachable as `<dns>-app`, for example `poststorage-app`
+- the sidecar keeps the original DNS name `poststorage` and forwards every request to the service
+- host ports are published on the sidecar, so populate and bench stay unchanged
+- state traffic still goes directly to the per-service state container
+
+The first sidecar only forwards HTTP. Later features can be added in `sidecar/` without changing service code.
 
 ## Benchmarks
 

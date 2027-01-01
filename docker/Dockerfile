@@ -4,6 +4,7 @@ WORKDIR /src
 COPY go.mod ./
 COPY pkg ./pkg
 COPY state ./state
+COPY sidecar ./sidecar
 COPY apps ./apps
 
 ARG SERVICE_PATH

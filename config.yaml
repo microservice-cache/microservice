@@ -12,6 +12,13 @@ resources:
   cpus: 1
   memory: 256m
 
+sidecar:
+  enabled: false
+  path: sidecar
+  resources:
+    cpus: 0.5
+    memory: 64m
+
 state:
   path: state
 

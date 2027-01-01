@@ -26,6 +26,7 @@ clean_app() {
   local service has_state
   while IFS='|' read -r _ service has_state; do
     remove_container "$(container_name "$app" "$service")"
+    remove_container "$(sidecar_container_name "$app" "$service")"
     if [[ "$has_state" == "true" ]]; then
       remove_container "$(state_container_name "$app" "$service")"
     fi
