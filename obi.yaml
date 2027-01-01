@@ -1,0 +1,17 @@
+# OBI configuration for the local microservice benchmarks.
+# Go services keep gotracer. tpinjector is loaded by context_propagation.
+# Config v1 is accepted by current OBI builds.
+
+discovery:
+  instrument:
+    - open_ports: 80
+  skip_go_specific_tracers: false
+
+ebpf:
+  context_propagation: headers
+
+otel_traces_export:
+  instrumentations:
+    - http
+
+trace_printer: text

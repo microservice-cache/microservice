@@ -31,10 +31,16 @@ done
 need_cmd curl
 need_cmd docker
 need_cmd python3
+need_cmd git
 python3 -c 'import yaml' >/dev/null 2>&1 || die "python3 pyyaml is required to read config.yaml"
 
 info "checking docker"
 docker_cmd info >/dev/null || die "docker is not available"
+
+if [[ ! -f "$ROOT/obi/go.mod" ]]; then
+  info "initializing OBI submodule"
+  git -C "$ROOT" submodule update --init --depth 1 obi
+fi
 
 info "creating network $NETWORK_NAME"
 ensure_network

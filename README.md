@@ -15,6 +15,7 @@ Each service is a standalone Go HTTP process. Stateful services talk to a dedica
 - Go 1.22+
 - Python 3 with PyYAML and requests
 - curl
+- Git submodules, for the OBI checkout
 
 ## Layout
 
@@ -22,11 +23,13 @@ Each service is a standalone Go HTTP process. Stateful services talk to a dedica
 apps/<app>/<service>/main.go   service implementation
 sidecar/                       optional reverse-proxy sidecar
 state/                         in-memory HTTP key-value store
+obi/                           OpenTelemetry eBPF Instrumentation submodule
+obi.yaml                       OBI discovery and context-propagation settings
 pkg/rpc/                       JSON RPC helpers
 pkg/store/                     state client
 pkg/load/                      shared load-generator engine
 bench/<app>/                   populate scripts, datasets, and load generators
-scripts/                       setup, build, deploy, bench, clean
+scripts/                       setup, build, deploy, bench, clean, and OBI
 config.yaml                    host, network, resource limits, sidecar, and app services
 .run/<app>.ports               host ports assigned at deploy time
 ```
@@ -34,6 +37,7 @@ config.yaml                    host, network, resource limits, sidecar, and app 
 ## Quick start
 
 ```bash
+git submodule update --init --depth 1 obi
 ./scripts/setup.sh
 ./scripts/build_images.sh social
 ./scripts/deploy.sh social
@@ -106,9 +110,27 @@ Default load settings are 30s duration and 8 concurrent workers.
 
 The load generator prints per-second RPS and latency percentiles, then a final summary.
 
+## OBI traces
+
+OBI is vendored as the `obi/` submodule. `obi.yaml` keeps Go-specific tracing enabled and turns on header context propagation:
+
+- `skip_go_specific_tracers: false` keeps `gotracer`
+- `context_propagation: headers` loads `tpinjector`
+- `open_ports: 80` selects the service, state, and sidecar containers
+
+```bash
+./scripts/obi.sh build
+./scripts/obi.sh start
+./scripts/bench.sh social
+./scripts/obi.sh stop
+```
+
+`start` builds OBI if `obi/bin/obi` is missing. The build skips the Java agent and other unused extras. At runtime this config loads `gotracer` and `tpinjector`. OBI needs root to load eBPF programs. Traces are printed to `.run/obi.log`.
+
 ## Cleanup
 
 ```bash
+./scripts/obi.sh stop
 ./scripts/clean.sh social
 ./scripts/clean.sh --all
 ```
