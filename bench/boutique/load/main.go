@@ -59,7 +59,7 @@ func main() {
 func parseFlags() config {
 	var cfg config
 	flag.DurationVar(&cfg.duration, "duration", 30*time.Second, "benchmark duration")
-	flag.IntVar(&cfg.concurrency, "concurrency", 8, "number of concurrent workers")
+	flag.IntVar(&cfg.concurrency, "concurrency", 1, "number of concurrent workers")
 	flag.DurationVar(&cfg.interval, "interval", time.Second, "progress print interval")
 	flag.StringVar(&cfg.frontend, "frontend", "", "frontend host:port")
 	flag.IntVar(&cfg.users, "users", 100, "number of simulated users")

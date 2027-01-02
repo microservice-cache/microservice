@@ -49,7 +49,7 @@ The same flow works for `hotel`, `movie`, and `boutique`.
 ```bash
 ./scripts/build_images.sh hotel
 ./scripts/deploy.sh hotel
-./scripts/bench.sh hotel -duration 30s -concurrency 8
+./scripts/bench.sh hotel -duration 30s -concurrency 1
 ```
 
 Build every image with `./scripts/build_images.sh`. Build one service with `./scripts/build_images.sh social home_timeline`.
@@ -99,13 +99,13 @@ The first sidecar only forwards HTTP. Later features can be added in `sidecar/` 
 | movie | 100 users, 10,000 movies, 42,666 cast members | 90% page read, 10% compose review |
 | boutique | currencies and catalog products | browse, cart, home, checkout |
 
-Default load settings are 30s duration and 8 concurrent workers.
+Default load settings are 30s duration and 1 concurrent worker.
 
 ```bash
-./scripts/bench.sh social -duration 30s -concurrency 8
-./scripts/bench.sh hotel -duration 30s -concurrency 8
-./scripts/bench.sh movie -duration 30s -concurrency 8
-./scripts/bench.sh boutique -duration 30s -concurrency 8
+./scripts/bench.sh social -duration 30s -concurrency 1
+./scripts/bench.sh hotel -duration 30s -concurrency 1
+./scripts/bench.sh movie -duration 30s -concurrency 1
+./scripts/bench.sh boutique -duration 30s -concurrency 1
 ```
 
 The load generator prints per-second RPS and latency percentiles, then a final summary.

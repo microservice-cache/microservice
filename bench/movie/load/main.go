@@ -64,7 +64,7 @@ func main() {
 func parseFlags() config {
 	var cfg config
 	flag.DurationVar(&cfg.duration, "duration", 30*time.Second, "benchmark duration")
-	flag.IntVar(&cfg.concurrency, "concurrency", 8, "number of concurrent workers")
+	flag.IntVar(&cfg.concurrency, "concurrency", 1, "number of concurrent workers")
 	flag.IntVar(&cfg.writeRatio, "write-ratio", 10, "percent of compose requests")
 	flag.DurationVar(&cfg.interval, "interval", time.Second, "progress print interval")
 	flag.StringVar(&cfg.analysisFile, "analysis-file", "bench/movie/data/analysis.txt", "movie analysis file")

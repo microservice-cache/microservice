@@ -59,7 +59,7 @@ func main() {
 func parseFlags() config {
 	var cfg config
 	flag.DurationVar(&cfg.duration, "duration", 30*time.Second, "benchmark duration")
-	flag.IntVar(&cfg.concurrency, "concurrency", 8, "number of concurrent workers")
+	flag.IntVar(&cfg.concurrency, "concurrency", 1, "number of concurrent workers")
 	flag.IntVar(&cfg.writeRatio, "write-ratio", 10, "percent of compose_post requests")
 	flag.IntVar(&cfg.postSize, "post-size", 100, "compose_post text size")
 	flag.DurationVar(&cfg.interval, "interval", time.Second, "progress print interval")

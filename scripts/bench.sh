@@ -2,7 +2,7 @@
 # Reset state, populate, and run the Go load generator for one application.
 # Usage:
 #   ./scripts/bench.sh social
-#   ./scripts/bench.sh social -duration 30s -concurrency 8
+#   ./scripts/bench.sh social -duration 30s -concurrency 1
 #   ./scripts/bench.sh boutique
 #   ./scripts/bench.sh movie
 #   ./scripts/bench.sh hotel
